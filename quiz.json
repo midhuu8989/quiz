@@ -1,0 +1,106 @@
+{
+  "questions": [
+    {
+      "question": "What is the main goal of EDA?",
+      "choices": [
+        "Build model",
+        "Understand data",
+        "Deploy system",
+        "Delete data"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "Which plot shows relationship between two numeric variables?",
+      "choices": [
+        "Histogram",
+        "Scatter plot",
+        "Pie chart",
+        "Bar chart"
+      ],
+      "correct": 1
+    },
+    {
+      "sentence": "EDA stands for ____ Data Analysis.",
+      "options": [
+        "Exploratory",
+        "External",
+        "Extended",
+        "Encoded"
+      ],
+      "answer": "Exploratory"
+    },
+    {
+      "sentence": "The ____ plot helps detect outliers.",
+      "options": [
+        "Boxplot",
+        "Line",
+        "Scatter",
+        "Pie"
+      ],
+      "answer": "Boxplot"
+    },
+    {
+      "question": "Which library is most used for data analysis?",
+      "choices": [
+        "Pandas",
+        "TensorFlow",
+        "Flask",
+        "Keras"
+      ],
+      "correct": 0
+    },
+    {
+      "sentence": "Correlation values range from ____ to ____.",
+      "options": [
+        "-1 to 1",
+        "0 to 1",
+        "1 to 10",
+        "0 to 100"
+      ],
+      "answer": "-1 to 1"
+    },
+    {
+      "question": "Which function shows dataset summary?",
+      "choices": [
+        "info()",
+        "describe()",
+        "head()",
+        "shape()"
+      ],
+      "correct": 1
+    },
+    {
+      "sentence": "A ____ plot shows frequency distribution.",
+      "options": [
+        "Histogram",
+        "Scatter",
+        "Line",
+        "Box"
+      ],
+      "answer": "Histogram"
+    },
+    {
+      "question": "Which measure represents spread of data?",
+      "choices": [
+        "Mean",
+        "Median",
+        "Variance",
+        "Mode"
+      ],
+      "correct": 2
+    },
+    {
+      "sentence": "Missing values can be checked using ____ function.",
+      "options": [
+        "isnull()",
+        "dropna()",
+        "fillna()",
+        "sum()"
+      ],
+      "answer": "isnull()"
+    }
+  ],
+  "start": 1771503660000,
+  "end": 1771510860000
+}

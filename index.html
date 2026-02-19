@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Quiz Portal</title>
+
+<style>
+body{font-family:Segoe UI;margin:0;background:linear-gradient(135deg,#667eea,#764ba2)}
+.card{width:90%;max-width:650px;margin:60px auto;background:white;padding:40px;border-radius:18px;box-shadow:0 15px 40px rgba(0,0,0,.25)}
+button{padding:12px 26px;border:none;border-radius:10px;background:#667eea;color:white;font-weight:bold;margin:10px}
+.choice{padding:15px;border:2px solid #ddd;margin:10px 0;border-radius:12px;cursor:pointer}
+.choice:hover{background:#eef2ff}
+input,select{padding:12px;width:80%;border-radius:10px;border:2px solid #667eea;margin:10px 0}
+.timer{color:#e11d48;font-weight:bold}
+.green{color:green;font-weight:bold}
+.orange{color:#ea580c;font-weight:bold}
+.red{color:red;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<div class="card">
+
+<!-- ROLE -->
+<div id="role">
+<h1>Quiz Portal</h1>
+<button onclick="show('adminLogin')">Admin</button>
+<button onclick="show('user')">User</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="adminLogin" class="hidden">
+<h2>Admin Login</h2>
+<input id="adminPass">
+<br>
+<button onclick="adminLogin()">Login</button>
+<button onclick="show('role')">Back</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="hidden">
+<h2>Admin Panel</h2>
+
+<input type="file" id="file"><br>
+
+<label>Start</label><br>
+<input type="datetime-local" id="start"><br>
+
+<label>End</label><br>
+<input type="datetime-local" id="end"><br>
+
+<button onclick="preview()">Preview</button>
+<button onclick="publish()">Publish</button>
+<button onclick="logout()">Logout</button>
+
+<div id="previewBox"></div>
+</div>
+
+<!-- USER -->
+<div id="user" class="hidden">
+<h2>Enter Name</h2>
+<input id="name">
+<br>
+<button onclick="startQuiz()">Start Quiz</button>
+<button onclick="show('role')">Back</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden"></div>
+
+<!-- LIVE BOARD -->
+<div id="liveBoard" class="hidden"></div>
+
+<!-- RESULT -->
+<div id="result" class="hidden"></div>
+
+</div>
+
+<script>
+
+let USER="",Q=null,i=0,score=0,time=0,timer,boardTimer,previewData=null;
+
+/* SCREEN SWITCH */
+function show(id){
+["role","adminLogin","adminPanel","user","quiz","result","liveBoard"]
+.forEach(x=>document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+/* ADMIN LOGIN */
+function adminLogin(){
+if(document.getElementById("adminPass").value==="admin123")
+show("adminPanel");
+else alert("Wrong password");
+}
+
+function logout(){
+document.getElementById("adminPass").value="";
+show("role");
+}
+
+/* PREVIEW */
+function preview(){
+const f=document.getElementById("file").files[0];
+if(!f)return alert("Select file");
+
+const reader=new FileReader();
+reader.onload=e=>{
+previewData=JSON.parse(e.target.result);
+previewBox.innerHTML="Questions: "+previewData.questions.length;
+};
+reader.readAsText(f);
+}
+
+/* PUBLISH */
+async function publish(){
+if(!previewData)return alert("Preview first");
+
+previewData.start=new Date(start.value).getTime();
+previewData.end=new Date(end.value).getTime();
+
+await fetch("/publish",{
+method:"POST",
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(previewData)
+});
+
+alert("Quiz Published");
+}
+
+/* START QUIZ */
+async function startQuiz(){
+
+USER=document.getElementById("name").value.trim();
+if(!USER)return alert("Enter name");
+
+let r=await fetch("/quiz");
+let data=await r.json();
+
+if(data.status==="notstarted")
+return alert("Quiz starts at "+new Date(data.start).toLocaleString());
+
+if(data.status==="ended")
+return alert("Quiz closed");
+
+Q=data.data;
+
+i=0;
+score=0;
+time=0;
+
+show("quiz");
+document.getElementById("liveBoard").classList.remove("hidden");
+
+/* timers */
+timer=setInterval(()=>{
+time++;
+let t=document.getElementById("time");
+if(t)t.innerText=time+"s";
+},1000);
+
+boardTimer=setInterval(updateBoard,2000);
+updateBoard();
+
+render();
+}
+
+
+/* RENDER */
+function render(){
+
+let q=Q.questions[i];
+
+let html=`<h3>${i+1}/${Q.questions.length}</h3>
+<div class="timer">Time <span id=time>${time}s</span></div>`;
+
+/* MCQ */
+if(q.choices){
+html+=`<p>${q.question}</p>`;
+q.choices.forEach((c,x)=>{
+html+=`<div class=choice onclick="ans(${x})">${c}</div>`;
+});
+}
+
+/* FILL */
+else if(q.sentence){
+let dd=`<select id=a>
+<option></option>
+${q.options.map(o=>`<option>${o}</option>`)}
+</select>`;
+html+=q.sentence.replace("____",dd);
+html+=`<br><button onclick="fill()">Submit</button>`;
+}
+
+/* MATCH */
+else if(q.pairs){
+q.pairs.forEach((p,x)=>{
+html+=`${p.left} → <input id=m${x}><br><br>`;
+});
+html+=`<button onclick="match()">Submit</button>`;
+}
+
+quiz.innerHTML=html;
+}
+
+
+/* ANSWERS */
+function ans(x){ if(x==Q.questions[i].correct)score+=10; next(); }
+function fill(){ if(a.value==Q.questions[i].answer)score+=10; next(); }
+function match(){
+let c=0;
+Q.questions[i].pairs.forEach((p,x)=>{
+if(document.getElementById("m"+x).value==p.right)c++;
+});
+score+=c*5;
+next();
+}
+
+
+/* NEXT */
+function next(){
+i++;
+i<Q.questions.length?render():finish();
+}
+
+
+/* LIVE BOARD */
+async function updateBoard(){
+
+let r=await fetch("/board");
+let data=await r.json();
+
+let html="<h3>Live Leaderboard</h3>";
+
+data.forEach((p,i)=>{
+let c="red";
+if(p.score>=80)c="green";
+else if(p.score>=50)c="orange";
+
+html+=`<div class=${c}>
+${i+1}. ${p.user} — ${p.score} (${p.time}s)
+</div>`;
+});
+
+document.getElementById("liveBoard").innerHTML=html;
+}
+
+
+/* FINISH */
+async function finish(){
+
+clearInterval(timer);
+clearInterval(boardTimer);
+
+await fetch("/save",{
+method:"POST",
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({user:USER,score,time,quizId:Q.quizId})
+});
+
+updateBoard();
+
+show("result");
+document.getElementById("result").innerHTML=
+"<h2>Finished!</h2>"+
+"<h3>Score: "+score+"</h3>"+
+"<button onclick='location.reload()'>Restart</button>";
+}
+
+</script>
+</body>
+</html>
